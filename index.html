@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Over2">
+<title>Over 2 Signal Assistant</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root{
+    --bg:#0b0f14;
+    --panel:#12181f;
+    --panel-2:#1a222b;
+    --line:#232c37;
+    --text:#e7edf3;
+    --dim:#8393a3;
+    --good:#25c98f;
+    --bad:#f0546a;
+    --warn:#e8b84b;
+    --accent:#3aa0ff;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
+  html,body{height:100%;overflow:hidden;}
+  body{
+    margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    display:flex;flex-direction:column;
+  }
+
+  .screen{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(16px + var(--safe-bottom));}
+  .hidden{display:none !important}
+
+  header{
+    padding:14px 16px 10px;background:var(--bg);
+    border-bottom:1px solid var(--line);flex-shrink:0;
+  }
+  header h1{font-size:17px;margin:0;font-weight:700;letter-spacing:.2px}
+  header .sub{font-size:12px;color:var(--dim);margin-top:2px}
+  .status-row{display:flex;align-items:center;gap:8px;margin-top:8px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--dim);flex-shrink:0;transition:background .3s}
+  .dot.online{background:var(--good);box-shadow:0 0 8px var(--good)}
+  .dot.offline{background:var(--bad)}
+  .dot.error{background:var(--warn)}
+  .dot.connecting{background:var(--accent);animation:blink 1s infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+  #statusText{font-size:12px;color:var(--dim)}
+
+  .card{
+    margin:10px 14px;background:var(--panel);
+    border:1px solid var(--line);border-radius:14px;padding:14px;
+  }
+  .card h2{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim);margin:0 0 10px;font-weight:700}
+
+  input, select{
+    width:100%;background:var(--panel-2);border:1px solid var(--line);color:var(--text);
+    padding:13px 14px;border-radius:12px;font-size:16px;outline:none;
+    -webkit-appearance:none;appearance:none;
+  }
+  select{
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238393a3' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 14px center;padding-right:36px;
+  }
+  input:focus, select:focus{border-color:var(--accent);}
+  label{font-size:12px;color:var(--dim);display:block;margin-bottom:6px;font-weight:500}
+
+  button{
+    border:none;border-radius:12px;padding:14px 16px;font-size:16px;font-weight:700;
+    cursor:pointer;transition:transform .08s ease, opacity .15s ease;
+    -webkit-touch-callout:none;user-select:none;
+  }
+  button:active{transform:scale(.97)}
+  .btn-primary{background:var(--accent);color:#04121f;width:100%}
+  .btn-ghost{background:var(--panel-2);color:var(--text);border:1px solid var(--line);width:100%}
+  .btn-danger{background:var(--bad);color:#fff}
+  button:disabled{opacity:.45;cursor:not-allowed}
+
+  .digits{display:grid;grid-template-columns:repeat(10, 1fr);gap:4px}
+  .digit{
+    text-align:center;background:var(--panel-2);border-radius:10px;padding:8px 2px 6px;
+    border:1.5px solid transparent;position:relative;transition:border-color .2s, background .2s;
+  }
+  .digit .n{font-size:13px;font-weight:800;color:var(--dim);transition:color .2s}
+  .digit .p{font-size:10px;margin-top:3px;color:var(--text);font-weight:600}
+  .digit.weak{border-color:var(--good);background:rgba(37,201,143,.08)}
+  .digit.current{outline:2.5px solid var(--accent);outline-offset:1px}
+  .digit.target{background:rgba(240,84,106,.12)}
+  .digit.green-circle .n{color:var(--good)}
+  .digit.green-circle::after{content:"";position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:50%;background:var(--good)}
+  .digit.red-circle .n{color:var(--bad)}
+  .digit.red-circle::after{content:"";position:absolute;top:3px;left:3px;width:6px;height:6px;border-radius:50%;background:var(--bad)}
+
+  .checklist{display:grid;gap:8px}
+  .check{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--dim);padding:4px 0}
+  .check .mark{width:22px;height:22px;border-radius:6px;background:var(--panel-2);border:1.5px solid var(--line);
+    flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
+  .check.pass{color:var(--text)}
+  .check.pass .mark{background:var(--good);border-color:var(--good);color:#04241a}
+  .check.fail .mark{background:var(--bad);border-color:var(--bad);color:#2a0a0e}
+
+  .signal-banner{
+    margin:0 14px 10px;padding:16px;border-radius:16px;text-align:center;
+    background:var(--panel);border:1.5px solid var(--line);transition:all .25s ease;
+  }
+  .signal-banner.ready{
+    background:rgba(37,201,143,.12);border-color:var(--good);
+    animation:pulse 1.2s ease-in-out infinite;
+  }
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(37,201,143,.35)}50%{box-shadow:0 0 0 10px rgba(37,201,143,0)}}
+  .signal-banner .label{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.1em;font-weight:700}
+  .signal-banner .big{font-size:20px;font-weight:800;margin:6px 0 12px;letter-spacing:-.2px}
+  .signal-banner.ready .big{color:var(--good)}
+  .signal-banner .btn-primary{padding:16px;font-size:17px;border-radius:14px;position:relative}
+  .signal-banner .btn-primary.loading::after{
+    content:"";position:absolute;width:18px;height:18px;border:2px solid rgba(4,18,31,.3);
+    border-top-color:#04121f;border-radius:50%;animation:spin .8s linear infinite;
+    top:50%;left:50%;margin:-9px 0 0 -9px;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;padding:6px 0}
+  .toggle-row .t{font-size:14px;font-weight:600}
+  .toggle-row .d{font-size:11.5px;color:var(--dim);margin-top:2px;line-height:1.3}
+  .switch{position:relative;width:50px;height:30px;background:var(--panel-2);border:1.5px solid var(--line);border-radius:15px;flex-shrink:0;cursor:pointer}
+  .switch.on{background:var(--accent);border-color:var(--accent)}
+  .switch .knob{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+  .switch.on .knob{left:23px}
+
+  .stats{display:grid;grid-template-columns:repeat(3, 1fr);gap:8px}
+  .stat{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:12px 6px;text-align:center}
+  .stat .v{font-size:18px;font-weight:800}
+  .stat .l{font-size:10px;color:var(--dim);margin-top:3px;text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+
+  .log{max-height:200px;overflow-y:auto;font-size:12.5px;-webkit-overflow-scrolling:touch}
+  .log-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);color:var(--dim)}
+  .log-row.win{color:var(--good);font-weight:700}
+  .log-row.loss{color:var(--bad);font-weight:700}
+
+  .warn-box{background:rgba(232,184,75,.1);border:1.5px solid var(--warn);border-radius:12px;padding:12px;font-size:12px;color:var(--warn);margin-top:10px;line-height:1.5}
+
+  .row{display:flex;gap:10px}
+  .row > *{flex:1}
+
+  .connect-card{margin-top:20vh}
+  .connect-card .logo{
+    width:64px;height:64px;border-radius:18px;background:linear-gradient(135deg,var(--accent),#6c5ce7);
+    margin:0 auto 18px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;color:#fff;
+  }
+  .connect-card h2{text-align:center;font-size:22px;margin:0 0 6px}
+  .connect-card p{text-align:center;color:var(--dim);font-size:13px;margin:0 0 24px;line-height:1.5}
+
+  a{color:var(--accent)}
+</style>
+</head>
+<body>
+
+<!-- CONNECT SCREEN -->
+<div class="screen" id="screen-connect">
+  <div class="card connect-card">
+    <div class="logo">O2</div>
+    <h2>Over 2 Signal Assistant</h2>
+    <p>Volatility & Jump Indices &middot; Deriv API<br>Enter your API token to start.</p>
+    <div style="display:grid;gap:12px">
+      <div>
+        <label>Deriv API Token</label>
+        <input type="password" id="tokenInput" placeholder="Paste your API token" autocomplete="off" autocorrect="off" autocapitalize="off">
+      </div>
+      <button class="btn-primary" id="connectBtn">Connect</button>
+      <div style="font-size:11px;color:var(--dim);text-align:center;margin-top:4px">
+        Token is never stored. Get one at Deriv &rsaquo; Settings &rsaquo; API token.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD SCREEN -->
+<div class="screen hidden" id="screen-dashboard">
+  <header>
+    <h1>Over 2 Signal Assistant</h1>
+    <div class="sub">Volatility & Jump Indices &middot; Deriv API</div>
+    <div class="status-row">
+      <div class="dot" id="statusDot"></div>
+      <div id="statusText">Not connected</div>
+    </div>
+  </header>
+
+  <div class="card">
+    <h2>Market</h2>
+    <select id="marketSelect"></select>
+  </div>
+
+  <div class="card">
+    <h2>Live Last-Digit Distribution</h2>
+    <div class="digits" id="digitRow"></div>
+    <div style="font-size:11px;color:var(--dim);margin-top:10px;line-height:1.5">
+      Window: last <span id="windowSize">1000</span> ticks &middot; 
+      <b style="color:var(--accent)">blue outline</b> = live tick &middot; 
+      <b style="color:var(--good)">green dot</b> = highest % &middot; 
+      <b style="color:var(--bad)">red dot</b> = lowest % &middot; 
+      <b style="color:var(--good)">green border</b> = below 10%
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Entry Checklist</h2>
+    <div class="checklist" id="checklist">
+      <div class="check" data-k="d0"><div class="mark">–</div><div>Digit 0 below 10%</div></div>
+      <div class="check" data-k="d1"><div class="mark">–</div><div>Digit 1 below 10%</div></div>
+      <div class="check" data-k="dist"><div class="mark">–</div><div>Highest-% digit (green) ≥2 away from 2</div></div>
+      <div class="check" data-k="trig"><div class="mark">–</div><div>Trigger: live ticker touches 1</div></div>
+    </div>
+  </div>
+
+  <div class="signal-banner" id="signalBanner">
+    <div class="label">Status</div>
+    <div class="big" id="signalText">Waiting for setup</div>
+    <button class="btn-primary" id="tradeBtn" disabled>Place Over 2 Trade</button>
+  </div>
+
+  <div class="card">
+    <h2>Trade Settings</h2>
+    <div class="row" style="margin-bottom:12px">
+      <div>
+        <label>Stake (USD)</label>
+        <input type="number" id="stakeInput" value="1" min="0.35" step="0.01">
+      </div>
+      <div>
+        <label>Duration (ticks)</label>
+        <input type="number" id="durationInput" value="1" min="1" step="1">
+      </div>
+    </div>
+    <div class="toggle-row">
+      <div>
+        <div class="t">Auto-execute on signal</div>
+        <div class="d">Off = alert only, you confirm the trade</div>
+      </div>
+      <div class="switch" id="autoToggle" role="switch" aria-checked="false"><div class="knob"></div></div>
+    </div>
+    <div class="warn-box">
+      This setup is timing-sensitive and designed for manual entry. Full auto-execute may fire on conditions a human would skip. Test on demo first.
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Session</h2>
+    <div class="stats">
+      <div class="stat"><div class="v" id="statWins">0</div><div class="l">Wins</div></div>
+      <div class="stat"><div class="v" id="statLosses">0</div><div class="l">Losses</div></div>
+      <div class="stat"><div class="v" id="statPnl">$0.00</div><div class="l">PnL</div></div>
+    </div>
+    <div class="log" id="logList" style="margin-top:12px"></div>
+  </div>
+
+  <div class="card" style="margin-bottom:20px">
+    <button class="btn-ghost" id="disconnectBtn">Disconnect</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
